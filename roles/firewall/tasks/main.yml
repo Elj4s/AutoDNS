@@ -1,0 +1,23 @@
+- name: Set default incoming traffic policy to deny
+  ufw:
+    direction: incoming
+    default: deny
+
+- name: Set default outgoing traffic policy to allow
+  ufw:
+    direction: outgoing
+    default: allow
+
+- name: Allow DNS over UDP
+  ufw:
+    rule: allow
+    port: "53"
+    proto: udp
+    comment: Allow DNS queries over UDP
+
+- name: Allow DNS over TCP
+  ufw:
+    rule: allow
+    port: "53"
+    proto: tcp
+    comment: Allow DNS queries over TCP
