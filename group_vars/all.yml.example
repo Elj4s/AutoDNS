@@ -1,6 +1,11 @@
 # AutoDNS shared configuration
 
-# Configure your trusted network before running AutoDNS.
+# Automatically detect the trusted network when only one
+# active IPv4 network interface is available.
+autodns_network_auto_detect: true
+
+# Used when automatic detection is disabled or when
+# multiple network interfaces are detected.
 autodns_trusted_networks: []
 
 # DNS firewall settings

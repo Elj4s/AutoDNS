@@ -1,12 +1,58 @@
-# Validate firewall configuration before making changes
+
+# Detect active IPv4 networks when automatic detection is enabled
+- name: Initialize detected networks
+  ansible.builtin.set_fact:
+    autodns_detected_networks: []
+
+- name: Collect active IPv4 networks
+  ansible.builtin.set_fact:
+    autodns_detected_networks: >-
+      {{ autodns_detected_networks +
+      [hostvars[inventory_hostname]['ansible_' ~ item]['ipv4']['network']
+      ~ '/' ~
+      hostvars[inventory_hostname]['ansible_' ~ item]['ipv4']['prefix']] }}
+  loop: "{{ ansible_interfaces }}"
+  when:
+    - autodns_network_auto_detect | bool
+    - item != 'lo'
+    - hostvars[inventory_hostname]['ansible_' ~ item] is defined
+    - hostvars[inventory_hostname]['ansible_' ~ item]['active'] | default(false) | bool
+    - hostvars[inventory_hostname]['ansible_' ~ item]['ipv4'] is defined
+
+# Require exactly one network for automatic detection
+- name: Validate automatic network detection
+  ansible.builtin.assert:
+    that:
+      - autodns_detected_networks | length == 1
+    fail_msg: >-
+      Automatic network detection requires exactly one active IPv4
+      network interface. Detected networks:
+      {{ autodns_detected_networks }}.
+      Set autodns_network_auto_detect to false and define
+      autodns_trusted_networks manually in group_vars/all.yml.
+  when: autodns_network_auto_detect | bool
+
+# Use the automatically detected network
+- name: Set automatically detected trusted network
+  ansible.builtin.set_fact:
+    autodns_effective_trusted_networks: "{{ autodns_detected_networks }}"
+  when: autodns_network_auto_detect | bool
+
+# Use manually configured networks
+- name: Set manually configured trusted networks
+  ansible.builtin.set_fact:
+    autodns_effective_trusted_networks: "{{ autodns_trusted_networks }}"
+  when: not (autodns_network_auto_detect | bool)
+
+# Validate the final trusted network configuration
 - name: Validate trusted networks configuration
   ansible.builtin.assert:
     that:
-      - autodns_trusted_networks | length > 0
+      - autodns_effective_trusted_networks | length > 0
     fail_msg: >-
       No trusted networks configured.
-      Define autodns_trusted_networks in group_vars/all.yml
-      before enabling the firewall.
+      Enable automatic detection or define autodns_trusted_networks
+      in group_vars/all.yml.
 
 # Configure default firewall policies
 - name: Set default incoming traffic policy to deny
@@ -27,7 +73,7 @@
     proto: tcp
     from_ip: "{{ item }}"
     comment: Allow SSH from trusted network
-  loop: "{{ autodns_trusted_networks }}"
+  loop: "{{ autodns_effective_trusted_networks }}"
   when: autodns_ssh_enabled | bool
 
 # Allow DNS from trusted networks
@@ -38,7 +84,7 @@
     proto: "{{ item.1 }}"
     from_ip: "{{ item.0 }}"
     comment: Allow DNS from trusted network
-  loop: "{{ autodns_trusted_networks | product(['udp', 'tcp']) | list }}"
+  loop: "{{ autodns_effective_trusted_networks | product(['udp', 'tcp']) | list }}"
   when: autodns_dns_enabled | bool
 
 # Allow Pi-hole web interface from trusted networks
@@ -49,13 +95,8 @@
     proto: tcp
     from_ip: "{{ item.0 }}"
     comment: Allow Pi-hole web interface
-  loop: "{{ autodns_trusted_networks | product(autodns_web_ports) | list }}"
+  loop: "{{ autodns_effective_trusted_networks | product(autodns_web_ports) | list }}"
   when: autodns_web_enabled | bool
-
-# Enable firewall after configuring rules
-- name: Enable UFW
-  community.general.ufw:
-    state: enabled
 
 # Remove previously configured unrestricted DNS rules
 - name: Remove unrestricted DNS rules
@@ -67,3 +108,8 @@
   loop:
     - udp
     - tcp
+
+# Enable firewall after configuring rules
+- name: Enable UFW
+  community.general.ufw:
+    state: enabled

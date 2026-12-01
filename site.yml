@@ -5,3 +5,19 @@
     - firewall
     - pihole
 
+  post_tasks:
+    - name: Display AutoDNS installation summary
+      ansible.builtin.debug:
+        msg:
+          - "========================================"
+          - "AutoDNS installation completed!"
+          - ""
+          - "Pi-hole admin panel:"
+          - "https://{{ ansible_default_ipv4.address }}/admin"
+          - ""
+          - "Local browser (on the Pi-hole server):"
+          - "https://127.0.0.1/admin"
+          - ""
+          - "DNS server:"
+          - "{{ ansible_default_ipv4.address }}"
+          - "========================================"
