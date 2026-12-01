@@ -1,23 +1,69 @@
+# Validate firewall configuration before making changes
+- name: Validate trusted networks configuration
+  ansible.builtin.assert:
+    that:
+      - autodns_trusted_networks | length > 0
+    fail_msg: >-
+      No trusted networks configured.
+      Define autodns_trusted_networks in group_vars/all.yml
+      before enabling the firewall.
+
+# Configure default firewall policies
 - name: Set default incoming traffic policy to deny
-  ufw:
+  community.general.ufw:
     direction: incoming
     default: deny
 
 - name: Set default outgoing traffic policy to allow
-  ufw:
+  community.general.ufw:
     direction: outgoing
     default: allow
 
-- name: Allow DNS over UDP
-  ufw:
+# Allow SSH only when explicitly enabled
+- name: Allow SSH from trusted networks
+  community.general.ufw:
     rule: allow
-    port: "53"
-    proto: udp
-    comment: Allow DNS queries over UDP
-
-- name: Allow DNS over TCP
-  ufw:
-    rule: allow
-    port: "53"
+    port: "{{ autodns_ssh_port | string }}"
     proto: tcp
-    comment: Allow DNS queries over TCP
+    from_ip: "{{ item }}"
+    comment: Allow SSH from trusted network
+  loop: "{{ autodns_trusted_networks }}"
+  when: autodns_ssh_enabled | bool
+
+# Allow DNS from trusted networks
+- name: Allow DNS over UDP and TCP
+  community.general.ufw:
+    rule: allow
+    port: "{{ autodns_dns_port | string }}"
+    proto: "{{ item.1 }}"
+    from_ip: "{{ item.0 }}"
+    comment: Allow DNS from trusted network
+  loop: "{{ autodns_trusted_networks | product(['udp', 'tcp']) | list }}"
+  when: autodns_dns_enabled | bool
+
+# Allow Pi-hole web interface from trusted networks
+- name: Allow Pi-hole web interface
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.1 | string }}"
+    proto: tcp
+    from_ip: "{{ item.0 }}"
+    comment: Allow Pi-hole web interface
+  loop: "{{ autodns_trusted_networks | product(autodns_web_ports) | list }}"
+  when: autodns_web_enabled | bool
+
+# Enable firewall after configuring rules
+- name: Enable UFW
+  community.general.ufw:
+    state: enabled
+
+# Remove previously configured unrestricted DNS rules
+- name: Remove unrestricted DNS rules
+  community.general.ufw:
+    rule: allow
+    port: "{{ autodns_dns_port | string }}"
+    proto: "{{ item }}"
+    delete: true
+  loop:
+    - udp
+    - tcp

@@ -1,0 +1,18 @@
+# AutoDNS shared configuration
+
+# Configure your trusted network before running AutoDNS.
+autodns_trusted_networks: []
+
+# DNS firewall settings
+autodns_dns_enabled: true
+autodns_dns_port: 53
+
+# SSH firewall settings
+autodns_ssh_enabled: false
+autodns_ssh_port: 22
+
+# Pi-hole web interface
+autodns_web_enabled: true
+autodns_web_ports:
+  - 80
+  - 443
