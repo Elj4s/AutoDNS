@@ -1,10 +1,21 @@
+- name: Check if Pi-hole is already installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/pihole
+  register: pihole_bin
+
 - name: Ensure /etc/pihole directory exists
-  file:
+  ansible.builtin.file:
     path: /etc/pihole
     state: directory
     owner: root
     group: root
     mode: "0755"
+  when: not pihole_bin.stat.exists
+
+- name: Detect default IPv4 interface if pihole_interface is not set
+  ansible.builtin.set_fact:
+    pihole_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+  when: pihole_interface is not defined or (pihole_interface | trim | length == 0)
 
 - name: Deploy Pi-hole setupVars.conf
   template:
@@ -13,6 +24,7 @@
     owner: root
     group: root
     mode: "0644"
+  notify: Restart pihole-FTL
 
 - name: Download Pi-hole installer script
   get_url:
