@@ -1,1 +1,32 @@
-#
+- name: Ensure /etc/pihole directory exists
+  file:
+    path: /etc/pihole
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy Pi-hole setupVars.conf
+  template:
+    src: setupVars.conf.j2
+    dest: /etc/pihole/setupVars.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Download Pi-hole installer script
+  get_url:
+    url: https://install.pi-hole.net
+    dest: /tmp/basic-install.sh
+    mode: "0755"
+
+- name: Run Pi-hole unattended installation
+  command: bash /tmp/basic-install.sh --unattended
+  args:
+    creates: /usr/local/bin/pihole
+
+- name: Ensure pihole-FTL service is enabled and running
+  service:
+    name: pihole-FTL
+    state: started
+    enabled: true

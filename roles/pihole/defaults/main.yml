@@ -1,0 +1,11 @@
+pihole_interface: "enp0s3"
+pihole_dns_1: "1.1.1.1"
+pihole_dns_2: "9.9.9.9"
+pihole_web_password: "changeme"
+pihole_query_logging: true
+pihole_install_web_server: true
+pihole_install_web_interface: true
+pihole_dns_fqdn_required: true
+pihole_dns_bogus_priv: true
+pihole_dnssec: false
+pihole_rev_server: false
