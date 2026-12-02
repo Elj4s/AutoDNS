@@ -21,3 +21,6 @@ autodns_web_enabled: true
 autodns_web_ports:
   - 80
   - 443
+
+# Pi-hole web interface password
+pihole_web_password: "CHANGE_ME"

@@ -1,7 +1,6 @@
 pihole_interface: ""
 pihole_dns_1: "1.1.1.1"
 pihole_dns_2: "9.9.9.9"
-pihole_web_password: "changeme"
 pihole_query_logging: true
 pihole_install_web_server: true
 pihole_install_web_interface: true
