@@ -1,0 +1,69 @@
+# Authenticate to the Pi-hole API
+- name: Authenticate to Pi-hole API
+  ansible.builtin.uri:
+    url: "{{ autodns_pihole_api_url }}/api/auth"
+    method: POST
+    body_format: json
+    body:
+      password: "{{ pihole_web_password }}"
+    validate_certs: false
+    status_code: 200
+  register: autodns_pihole_auth
+  no_log: true
+
+# Verify API authentication
+- name: Verify Pi-hole API authentication
+  ansible.builtin.assert:
+    that:
+      - autodns_pihole_auth.json.session.valid | bool
+      - autodns_pihole_auth.json.session.sid is defined
+    fail_msg: "Authentication to Pi-hole API failed."
+
+# Retrieve existing blocklists
+- name: Get existing Pi-hole blocklists
+  ansible.builtin.uri:
+    url: "{{ autodns_pihole_api_url }}/api/lists?type=block"
+    method: GET
+    headers:
+      X-FTL-SID: "{{ autodns_pihole_auth.json.session.sid }}"
+    validate_certs: false
+    status_code: 200
+  register: autodns_existing_lists
+  no_log: true
+
+# Extract existing list addresses
+- name: Set existing blocklist addresses
+  ansible.builtin.set_fact:
+    autodns_existing_addresses: >-
+      {{ autodns_existing_lists.json.lists
+      | map(attribute='address')
+      | list }}
+
+# Identify missing blocklists
+- name: Identify missing Pi-hole blocklists
+  ansible.builtin.set_fact:
+    autodns_missing_addresses: >-
+      {{ autodns_adlists | difference(autodns_existing_addresses) }}
+
+# Add missing blocklists
+- name: Add missing Pi-hole blocklists
+  ansible.builtin.uri:
+    url: "{{ autodns_pihole_api_url }}/api/lists?type=block"
+    method: POST
+    headers:
+      X-FTL-SID: "{{ autodns_pihole_auth.json.session.sid }}"
+    body_format: json
+    body:
+      address: "{{ item }}"
+      comment: "Managed by AutoDNS"
+      enabled: true
+    validate_certs: false
+    status_code: 201
+  loop: "{{ autodns_missing_addresses }}"
+  register: autodns_added_lists
+  no_log: true
+
+# Update Gravity when new lists were added
+- name: Update Pi-hole Gravity database
+  ansible.builtin.command: pihole -g
+  when: autodns_missing_addresses | length > 0

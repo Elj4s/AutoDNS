@@ -1,0 +1,5 @@
+# Pi-hole API settings
+autodns_pihole_api_url: "https://127.0.0.1"
+
+# DNS blocklists managed by AutoDNS
+autodns_adlists: []

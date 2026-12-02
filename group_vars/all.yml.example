@@ -24,3 +24,7 @@ autodns_web_ports:
 
 # Pi-hole web interface password
 pihole_web_password: "CHANGE_ME"
+
+# DNS blocklists
+autodns_adlists:
+  - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt

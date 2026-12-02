@@ -4,6 +4,7 @@
     - common
     - firewall
     - pihole
+    - adlists
 
   post_tasks:
     - name: Display AutoDNS installation summary
