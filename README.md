@@ -29,7 +29,11 @@ cd AutoDNS
 # 2. Create your environment configuration from the example template
 cp group_vars/all.yml.example group_vars/all.yml
 
-# 3. Review and edit group_vars/all.yml and hosts.ini (see "Configuration" below)
+# 3. Open group/vars/all.yml and set your own Pi-hole web-interface password:
+
+pihole_web_password: "CHANGE_ME"
+
+# 4. Review and edit group_vars/all.yml and hosts.ini (see "Configuration" below)
 nano group_vars/all.yml
 nano hosts.ini
 
