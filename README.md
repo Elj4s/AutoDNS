@@ -58,11 +58,14 @@ AutoDNS follows an Infrastructure-as-Code approach with a single source of truth
     │   └── tasks/main.yml
     ├── firewall/               # UFW firewall rules and SSH protection
     │   └── tasks/main.yml
-    └── pihole/                 # Pi-hole installation, defaults, and templates
+    ├── pihole/                 # Pi-hole installation, defaults, and templates
+    │   ├── defaults/main.yml
+    │   ├── handlers/main.yml
+    │   ├── tasks/main.yml
+    │   └── templates/setupVars.conf.j2
+    └── adlists/                # Automated Pi-hole DNS blocklist management
         ├── defaults/main.yml
-        ├── handlers/main.yml
-        ├── tasks/main.yml
-        └── templates/setupVars.conf.j2
+        └── tasks/main.yml
 ```
 
 ---
