@@ -26,18 +26,17 @@ Deploy AutoDNS to a target host (local machine or remote server over SSH):
 git clone https://github.com/Elj4s/AutoDNS.git
 cd AutoDNS
 
-# 2. Create your environment configuration from the example template
+# 2. Install required Ansible collections
+ansible-galaxy collection install -r requirements.yml
+
+# 3. Create your environment configuration from the example template
 cp group_vars/all.yml.example group_vars/all.yml
-
-# 3. Open group/vars/all.yml and set your own Pi-hole web-interface password:
-
-pihole_web_password: "CHANGE_ME"
 
 # 4. Review and edit group_vars/all.yml and hosts.ini (see "Configuration" below)
 nano group_vars/all.yml
 nano hosts.ini
 
-# 4. Run the playbook
+# 5. Run the playbook
 ansible-playbook -i hosts.ini site.yml --ask-become-pass
 ```
 
@@ -52,6 +51,7 @@ AutoDNS follows an Infrastructure-as-Code approach with a single source of truth
 ├── ansible.cfg                 # Project-specific Ansible configuration
 ├── hosts.ini                   # Target inventory 
 ├── site.yml                    # Main playbook for all roles
+├── requirements.yml           # Ansible collection dependencies
 ├── LICENSE                     # License file
 ├── README.md                   # Project documentation
 ├── group_vars/
@@ -87,6 +87,13 @@ AutoDNS follows an Infrastructure-as-Code approach with a single source of truth
 
 2. **Global Variables (`group_vars/all.yml`):** Copy `group_vars/all.yml.example` to `group_vars/all.yml` and adjust the `autodns_*` variables for your network (such as trusted networks, DNS/web ports, and SSH settings).
 
+3. **Pi-hole Web Interface Password (`group_vars/all.yml`):**
+
+   Before running the playbook, replace the `CHANGE_ME` placeholder
+   in `pihole_web_password` with your own secure password.
+
+   This password is used for the Pi-hole web interface and API authentication.
+
 > [!IMPORTANT]
 > **For remote SSH deployments:** Ensure `autodns_ssh_enabled: true` and `autodns_ssh_port` matches your SSH port (default `22`) before running the playbook so that UFW won't block your SSH session when the firewall is enabled.
 
@@ -112,7 +119,7 @@ After `ansible-playbook` completes successfully, verify that everything is in or
    ```
 
 3. **Pi-hole Admin Interface:**
-   Open `http://<target-ip>/admin` in a browser to inspect live logs and blocking statistics.
+   Open `https://<target-ip>/admin` in a browser to inspect live logs and blocking statistics.
 
 ## Project Demo Video
 
