@@ -30,3 +30,9 @@
     name: pihole-FTL
     state: started
     enabled: true
+
+- name: Set Pi-hole web interface password
+  ansible.builtin.command:
+    cmd: pihole setpassword "{{ pihole_web_password }}"
+  no_log: true
+  changed_when: false

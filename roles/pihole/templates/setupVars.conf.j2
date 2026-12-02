@@ -9,7 +9,6 @@ CACHE_SIZE=10000
 DNS_FQDN_REQUIRED={{ pihole_dns_fqdn_required | lower }}
 DNS_BOGUS_PRIV={{ pihole_dns_bogus_priv | lower }}
 DNSMASQ_LISTENING=local
-WEBPASSWORD={{ pihole_web_password | hash('sha256') | hash('sha256') }}
 BLOCKING_ENABLED=true
 
 
