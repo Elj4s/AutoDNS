@@ -2,7 +2,8 @@
 
 **Automated, idempotent deployment of a Pi-hole DNS ad-blocking server with a UFW firewall using Ansible.**  
 
-[screen capture here]
+<img src="AutoDNS_overview.png" alt="AutoDNS overview" width="700">
+
 
 * **Authors:** Arttu Pellosniemi & Anssi Seppälä
 * **License:** GNU General Public License v3.0 
@@ -125,7 +126,7 @@ After `ansible-playbook` completes successfully, verify that everything is in or
 3. **Pi-hole Admin Interface:**
    Open `https://<target-ip>/admin` in a browser to inspect live logs and blocking statistics.
 
-## Project Demo Video
+## Project video
 
-[link here]
+Video will be available later.
 
