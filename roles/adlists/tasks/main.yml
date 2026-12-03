@@ -35,9 +35,14 @@
     headers:
       X-FTL-SID: "{{ autodns_pihole_auth.json.session.sid }}"
     validate_certs: false
-    status_code: 200
+    status_code: [200, 401]
   register: autodns_existing_lists
   no_log: true
+
+- name: Stop if Pi-hole API authentication failed
+  ansible.builtin.fail:
+    msg: "Pi-hole API authentication failed. Cannot manage blocklists."
+  when: autodns_existing_lists.status == 401
 
 # Extract existing list addresses
 - name: Set existing blocklist addresses
