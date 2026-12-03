@@ -25,6 +25,7 @@
     that:
       - autodns_pihole_auth.json.session.valid | bool
       - autodns_pihole_auth.json.session.sid is defined
+      fail_msg: "Authentication to Pi-hole API failed."
 
 # Retrieve existing blocklists
 - name: Get existing Pi-hole blocklists
