@@ -11,6 +11,14 @@
   register: autodns_pihole_auth
   no_log: true
 
+# Temporary debugging
+- name: Debug Pi-hole API session
+  ansible.builtin.debug:
+    msg:
+      - "Session valid: {{ autodns_pihole_auth.json.session.valid }}"
+      - "Session SID length: {{ autodns_pihole_auth.json.session.sid | length }}"
+      - "Session validity: {{ autodns_pihole_auth.json.session.validity }}"
+
 # Verify API authentication
 - name: Verify Pi-hole API authentication
   ansible.builtin.assert:
