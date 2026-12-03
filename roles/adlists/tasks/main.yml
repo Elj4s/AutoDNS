@@ -7,9 +7,22 @@
     body:
       password: "{{ pihole_web_password }}"
     validate_certs: false
-    status_code: 200
+    status_code: [200, 401]
   register: autodns_pihole_auth
   no_log: true
+
+# Check authentication status
+- name: Check Pi-hole API authentication
+  ansible.builtin.set_fact:
+    autodns_pihole_api_authenticated: >-
+      {{ autodns_pihole_auth.status == 200 and
+      (autodns_pihole_auth.json.session.valid | default(false) | bool) }}
+
+# Warn if authentication failed
+- name: Warn if Pi-hole API authentication failed
+  ansible.builtin.debug:
+    msg: "WARNING: Pi-hole API authentication failed. Skipping adlist management."
+  when: not (autodns_pihole_api_authenticated | bool)
 
 # Temporary debugging
 - name: Debug Pi-hole API session
@@ -18,14 +31,7 @@
       - "Session valid: {{ autodns_pihole_auth.json.session.valid }}"
       - "Session SID length: {{ autodns_pihole_auth.json.session.sid | length }}"
       - "Session validity: {{ autodns_pihole_auth.json.session.validity }}"
-
-# Verify API authentication
-- name: Verify Pi-hole API authentication
-  ansible.builtin.assert:
-    that:
-      - autodns_pihole_auth.json.session.valid | bool
-      - autodns_pihole_auth.json.session.sid is defined
-    fail_msg: "Authentication to Pi-hole API failed."
+  when: autodns_pihole_api_authenticated | bool
 
 # Retrieve existing blocklists
 - name: Get existing Pi-hole blocklists
@@ -38,11 +44,15 @@
     status_code: [200, 401]
   register: autodns_existing_lists
   no_log: true
+  when: autodns_pihole_api_authenticated | bool
 
-- name: Stop if Pi-hole API authentication failed
-  ansible.builtin.fail:
-    msg: "Pi-hole API authentication failed. Cannot manage blocklists."
-  when: autodns_existing_lists.status == 401
+# Warn if retrieving blocklists failed
+- name: Warn if retrieving blocklists failed
+  ansible.builtin.debug:
+    msg: "WARNING: Pi-hole rejected the blocklist request. Skipping adlist management."
+  when:
+    - autodns_pihole_api_authenticated | bool
+    - autodns_existing_lists.status == 401
 
 # Extract existing list addresses
 - name: Set existing blocklist addresses
@@ -51,12 +61,18 @@
       {{ autodns_existing_lists.json.lists
       | map(attribute='address')
       | list }}
+  when:
+    - autodns_pihole_api_authenticated | bool
+    - autodns_existing_lists.status == 200
 
 # Identify missing blocklists
 - name: Identify missing Pi-hole blocklists
   ansible.builtin.set_fact:
     autodns_missing_addresses: >-
       {{ autodns_adlists | difference(autodns_existing_addresses) }}
+  when:
+    - autodns_pihole_api_authenticated | bool
+    - autodns_existing_lists.status == 200
 
 # Add missing blocklists
 - name: Add missing Pi-hole blocklists
@@ -71,12 +87,27 @@
       comment: "Managed by AutoDNS"
       enabled: true
     validate_certs: false
-    status_code: 201
-  loop: "{{ autodns_missing_addresses }}"
+    status_code: [201, 401]
+  loop: "{{ autodns_missing_addresses | default([]) }}"
   register: autodns_added_lists
   no_log: true
+  when:
+    - autodns_pihole_api_authenticated | bool
+    - autodns_existing_lists.status == 200
+
+# Warn if adding blocklists failed
+- name: Warn if adding blocklists failed
+  ansible.builtin.debug:
+    msg: "WARNING: Pi-hole rejected a blocklist addition. Gravity update skipped."
+  when:
+    - autodns_added_lists is defined
+    - autodns_added_lists.results | default([]) | selectattr('status', 'equalto', 401) | list | length > 0
 
 # Update Gravity when new lists were added
 - name: Update Pi-hole Gravity database
   ansible.builtin.command: pihole -g
-  when: autodns_missing_addresses | length > 0
+  when:
+    - autodns_pihole_api_authenticated | bool
+    - autodns_existing_lists.status == 200
+    - autodns_missing_addresses | default([]) | length > 0
+    - autodns_added_lists.results | default([]) | selectattr('status', 'equalto', 401) | list | length == 0
